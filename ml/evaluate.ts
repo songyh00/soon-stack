@@ -20,8 +20,10 @@ const fmt = (ms: number | null) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 const squash = (s: string) => s.replace(/\s/g, '');
+const byLevel: string[] = [];
 const run = (name: string, parse: (t: string) => Slots) => {
-  const n = { title: 0, time: 0, repeat: 0, kind: 0, all: 0 };
+  const n = { title: 0, time: 0, repeat: 0, kind: 0, slots: 0, all: 0 };
+  const passed: boolean[] = [];
   const start = performance.now();
   const out = rows.map((r) => toReminder(parse(r[0]), NOW));
   const ms = (performance.now() - start) / rows.length;
@@ -29,12 +31,19 @@ const run = (name: string, parse: (t: string) => Slots) => {
     const o = out[i];
     const ok = { title: squash(o.title) === squash(tidyTitle(title)), time: fmt(o.at) === (at || '-'), repeat: o.repeat === repeat, kind: o.kind === kind };
     for (const k of ['title', 'time', 'repeat', 'kind'] as const) n[k] += +ok[k];
-    if (ok.title && ok.time && ok.repeat && ok.kind) n.all++;
+    if (ok.title && ok.time && ok.repeat) n.slots++;
+    if (ok.title && ok.time && ok.repeat && ok.kind) passed[i] = !!++n.all;
     else if (args.includes('--errors')) console.log(`  ✗ [${name}] ${text} → ${o.title} | ${fmt(o.at)} | ${o.repeat} | ${o.kind}   (정답 ${title} | ${at || '-'} | ${repeat} | ${kind})`);
   });
   const pct = (x: number) => `${((x / rows.length) * 100).toFixed(1)}%`;
-  console.log(`| ${name} | ${pct(n.title)} | ${pct(n.time)} | ${pct(n.repeat)} | ${pct(n.kind)} | **${pct(n.all)}** | ${ms.toFixed(2)} ms |`);
+  const levels = [...new Set(rows.map((r) => r[5]).filter(Boolean))].map((l) => {
+    const at = rows.flatMap((r, i) => (r[5] === l ? [i] : []));
+    return `${l} ${at.filter((i) => passed[i]).length}/${at.length}`;
+  });
+  if (levels.length) byLevel.push(`${name}: ${levels.join(', ')}`);
+  console.log(`| ${name} | ${pct(n.title)} | ${pct(n.time)} | ${pct(n.repeat)} | ${pct(n.kind)} | ${pct(n.slots)} | **${pct(n.all)}** | ${ms.toFixed(2)} ms |`);
 };
-console.log(`${basename(data)}, n = ${rows.length}\n| Parser | Title | Time | Repeat | Kind | All | Latency |\n| --- | --- | --- | --- | --- | --- | --- |`);
+console.log(`${basename(data)}, n = ${rows.length}\n| Parser | Title | Time | Repeat | Category | Title + Time + Repeat | All | Latency |\n| --- | --- | --- | --- | --- | --- | --- | --- |`);
 run('Rules', parseRules);
 for (const m of models) run(basename(m, '.json'), loadModel(JSON.parse(readFileSync(m, 'utf8'))));
+if (byLevel.length) console.log(`\nAll fields correct by level\n${byLevel.join('\n')}`);
