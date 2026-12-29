@@ -53,20 +53,20 @@ export function Scrubber({ items, front, now, width, p, onFocus }: {
         style={{ width, height: 76 }}
       >
         <Glass radius={28} style={StyleSheet.absoluteFill}>
-          <View style={{ position: 'absolute', left: PAD, right: PAD, top: 27, height: 2, borderRadius: 1, backgroundColor: t.soft }} />
+          <View style={{ position: 'absolute', left: PAD, right: PAD, top: 29, height: 2, borderRadius: 1, backgroundColor: t.soft }} />
           {items.filter((r) => dueAt(r) - from <= SPAN).map((r) => (
-            <View key={r.id} style={{ position: 'absolute', left: x(dueAt(r)) - 10, top: 18 }}><KindObject kind={r.kind} size={20} /></View>
+            <View key={r.id} style={{ position: 'absolute', left: x(dueAt(r)) - 10, top: 20 }}><KindObject kind={r.kind} size={20} /></View>
           ))}
           {[0, 3, 6, 9, 12].map((h) => {
             const hour = new Date(from + h * HOUR).getHours();
             return (
-              <Txt key={h} size="caption" color={t.sub} style={{ position: 'absolute', left: PAD + (h / 12) * line - 24, width: 48, top: 47, textAlign: 'center' }}>
+              <Txt key={h} size="caption" color={t.sub} style={{ position: 'absolute', left: PAD + (h / 12) * line - 24, width: 48, top: 51, textAlign: 'center' }}>
                 {hour === 0 ? '자정' : hour === 12 ? '정오' : `${hour % 12}시`}
               </Txt>
             );
           })}
         </Glass>
-        <Animated.View style={[{ position: 'absolute', left: 0, top: -7, width: 36, height: 50, borderRadius: 18, borderWidth: 2.5, borderColor: t.accent }, knob]} />
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 12, width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: t.accent }, knob]} />
       </View>
     </GestureDetector>
   );
