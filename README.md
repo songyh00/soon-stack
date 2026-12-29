@@ -113,3 +113,9 @@ npm test
 npm run typecheck
 npm run lint
 ```
+
+---
+
+## License
+
+The code is released under the [MIT License](LICENSE). The word vectors in `src/lib/nlp/weights.ts` are derived from [fastText](https://fasttext.cc/docs/en/crawl-vectors.html) and are distributed under CC BY-SA 3.0.
