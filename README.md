@@ -32,7 +32,7 @@ SoonStack stacks reminders like sheets of glass: the sooner a reminder is due, t
   </tr>
 </table>
 
-In the first demo, `금욜 저녁 7시 지훈이랑 풋살` ("Futsal with Jihun, Fri 7 PM") becomes a title, a time, and the health category.
+In the first demo, `낼 저녁 8시 감기약 먹기` ("Take cold medicine, tomorrow 8 PM") becomes a title, a time, and the health category.
 
 | Alert | Add | Snooze | List |
 | --- | --- | --- | --- |
