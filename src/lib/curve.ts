@@ -16,3 +16,13 @@ export const inverseAt = (arr: number[], x: number) => {
   }
   return arr.length - 1;
 };
+
+/** 오름차순 위치를 lo~hi 안에서 최소 gap만큼 벌립니다. 자리가 모자라면 간격을 줄입니다. */
+export const spread = (arr: number[], lo: number, hi: number, gap: number) => {
+  const g = Math.min(gap, (hi - lo) / Math.max(arr.length - 1, 1));
+  const out = arr.map((x) => Math.min(Math.max(x, lo), hi));
+  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + g);
+  if (out.length) out[out.length - 1] = Math.min(out[out.length - 1], hi);
+  for (let i = out.length - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] - g);
+  return out;
+};

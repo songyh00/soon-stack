@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/lib/reminders.ts';
-import { inverseAt, lerpAt } from '../src/lib/curve.ts';
+import { inverseAt, lerpAt, spread } from '../src/lib/curve.ts';
 
 const T = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime();
 const now = T(29, 14, 28);
@@ -49,4 +49,10 @@ test('막대 위치 변환은 서로 역함수이고 겹친 값에도 안전하�
   const xs = [30, 50, 50, 120, 332];
   for (const p of [0, 0.5, 2.25, 3.5, 4]) assert.ok(Math.abs(inverseAt(xs, lerpAt(xs, p)) - p) < 1e-9);
   assert.equal(inverseAt(xs, 999), 4); assert.ok(Number.isFinite(inverseAt(xs, 50))); assert.equal(inverseAt([], 5), 0); assert.equal(lerpAt([], 1), 0);
+});
+test('겹치는 아이콘은 막대 안에서 벌어진다', () => {
+  assert.deepEqual(spread([30, 32, 200], 30, 300, 22), [30, 52, 200]);
+  assert.deepEqual(spread([290, 295, 300], 30, 300, 22), [256, 278, 300]);
+  assert.deepEqual(spread([0, 0, 0], 0, 20, 22), [0, 10, 20]);
+  assert.deepEqual(spread([], 0, 10, 5), []);
 });

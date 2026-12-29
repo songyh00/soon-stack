@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, withSpring, type SharedValue } from 'react-native-reanimated';
-import { inverseAt, lerpAt } from '@/lib/curve';
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { inverseAt, lerpAt, spread } from '@/lib/curve';
 import { dueAt, fmtWhen, HOUR, type Reminder } from '@/lib/reminders';
 import { useTheme } from '@/theme';
 import { SPRING } from './CardStack';
@@ -17,32 +17,50 @@ export function Scrubber({ items, front, now, width, p, onFocus }: {
   const t = useTheme();
   const from = new Date(now).setMinutes(0, 0, 0);
   const line = width - PAD * 2;
-  const x = (ms: number) => PAD + Math.min(Math.max((ms - from) / SPAN, 0), 1) * line;
-  // 맨 앞 알림을 볼 때 손잡이는 현재 시각에 머뭅니다.
+  const end = PAD + line;
+  // 아이콘과 동그라미가 같은 위치를 씁니다. 12시간 뒤의 알림은 막대 끝 바깥에 차례로 두어 끌어서 고를 수 있게 합니다.
   const xs = useMemo(() => {
-    const pos = (ms: number) => PAD + Math.min(Math.max((ms - from) / SPAN, 0), 1) * line;
-    return items.map((r, i) => (i === 0 ? pos(Math.min(now, Math.max(dueAt(items[1] ?? r), now))) : Math.max(pos(dueAt(r)), pos(now))));
-  }, [items, now, from, line]);
+    const near = items.filter((r) => dueAt(r) - from <= SPAN);
+    const inside = spread(near.map((r) => PAD + ((dueAt(r) - from) / SPAN) * line), PAD, end, 22);
+    return [...inside, ...items.slice(near.length).map((_, i) => end + (i + 1) * 22)];
+  }, [items, from, line, end]);
   const last = items.length - 1;
+  const startX = useSharedValue(0);
+  const settle = (to: number) => {
+    'worklet';
+    p.set(withSpring(Math.min(Math.max(Math.round(to), 0), Math.max(last, 0)), SPRING));
+  };
+  // 끌기: 막대 어디를 눌러도 지금 위치에서 손가락이 움직인 만큼 옮깁니다.
   const pan = usePanGesture({
-    minDistance: 0,
-    onActivate: (e) => {
+    minDistance: 4,
+    hitSlop: { top: 10, bottom: 10 },
+    onActivate: () => {
       'worklet';
-      p.set(withSpring(inverseAt(xs, e.x), SPRING));
+      startX.set(lerpAt(xs, p.value));
     },
     onUpdate: (e) => {
       'worklet';
-      if (Math.abs(e.translationX) > 3) p.set(inverseAt(xs, e.x));
+      p.set(inverseAt(xs, startX.value + e.translationX));
     },
-    onDeactivate: (e) => {
+    onDeactivate: () => {
       'worklet';
-      p.set(withSpring(Math.min(Math.max(Math.round(inverseAt(xs, e.x)), 0), Math.max(last, 0)), SPRING));
+      settle(p.value);
     },
   });
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: (xs.length ? lerpAt(xs, p.value) : PAD) - 18 }] }));
+  // 누르기: 가장 가까운 아이콘으로 갑니다. iOS의 끌기는 손가락이 움직여야 시작하므로 따로 받습니다.
+  const tap = useTapGesture({
+    maxDistance: 10,
+    hitSlop: { top: 10, bottom: 10 },
+    onActivate: (e) => {
+      'worklet';
+      settle(inverseAt(xs, e.x));
+    },
+  });
+  const gesture = useCompetingGestures(pan, tap);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: (xs.length ? Math.min(lerpAt(xs, p.value), end) : PAD) - 18 }] }));
   const current = items[front];
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View
         accessible
         accessibilityRole="adjustable"
@@ -54,9 +72,9 @@ export function Scrubber({ items, front, now, width, p, onFocus }: {
       >
         <Glass radius={28} style={StyleSheet.absoluteFill}>
           <View style={{ position: 'absolute', left: PAD, right: PAD, top: 29, height: 2, borderRadius: 1, backgroundColor: t.soft }} />
-          {items.filter((r) => dueAt(r) - from <= SPAN).map((r) => (
-            <View key={r.id} style={{ position: 'absolute', left: x(dueAt(r)) - 10, top: 20 }}><KindObject kind={r.kind} size={20} /></View>
-          ))}
+          {items.map((r, i) => (xs[i] <= end || i === front ? (
+            <View key={r.id} style={{ position: 'absolute', left: Math.min(xs[i], end) - 10, top: 20 }}><KindObject kind={r.kind} size={20} /></View>
+          ) : null))}
           {[0, 3, 6, 9, 12].map((h) => {
             const hour = new Date(from + h * HOUR).getHours();
             return (
