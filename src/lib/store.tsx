@@ -5,7 +5,7 @@ import { hasPermission, setupNotifications, syncNotifications } from './notify';
 import * as R from './reminders';
 import type { Reminder } from './reminders';
 
-const KEY = 'orbit.reminders.v1';
+const KEY = 'soonstack.reminders.v1';
 type Message = { text: string; undo?: Reminder[] };
 type Store = {
   ready: boolean;

@@ -1,10 +1,10 @@
-# Orbit
+# SoonStack
 
 A glass-style 3D reminder app for iPhone that shows time as depth.
 
-Orbit stacks reminders like sheets of glass: the sooner a reminder is due, the closer and larger it appears. The sky behind the cards follows the time of day of the reminder in front.
+SoonStack stacks reminders like sheets of glass: the sooner a reminder is due, the closer and larger it appears. The sky behind the cards follows the time of day of the reminder in front.
 
-![Orbit home screen in the day, evening, and night](docs/images/hero.webp)
+![SoonStack home screen in the day, evening, and night](docs/images/hero.webp)
 
 ---
 
@@ -47,7 +47,7 @@ Captured from the web build at iPhone size, with a device frame and status bar a
 ## Project Structure
 
 ```text
-orbit/
+soon-stack/
 ├── assets/                    # App icons and splash image
 ├── docs/images/               # README screenshots and demo
 ├── src/
