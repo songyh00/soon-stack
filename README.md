@@ -21,9 +21,18 @@ SoonStack stacks reminders like sheets of glass: the sooner a reminder is due, t
 
 ## Demo
 
-<p align="center">
-  <img src="docs/images/demo.webp" alt="Moving to an evening reminder, completing one, and undoing it" width="280">
-</p>
+<table align="center">
+  <tr>
+    <th>Type a Sentence</th>
+    <th>Browse, Complete & Undo</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/sentence.webp" alt="Typing one Korean sentence, filling in the reminder, and saving it" width="280"></td>
+    <td align="center"><img src="docs/images/demo.webp" alt="Moving to an evening reminder, completing one, and undoing it" width="280"></td>
+  </tr>
+</table>
+
+In the first demo, `금욜 저녁 7시 지훈이랑 풋살` ("Futsal with Jihun, Fri 7 PM") becomes a title, a time, and the health category.
 
 | Alert | Add | Snooze | List |
 | --- | --- | --- | --- |
