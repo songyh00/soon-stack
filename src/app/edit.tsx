@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,8 @@ import { KindObject } from '@/components/KindObject';
 import { Sky } from '@/components/Sky';
 import { Button, Glass, Icon, success, Tap, tick, Txt } from '@/components/ui';
 import { Wheel, WHEEL_H } from '@/components/Wheel';
-import { addDays, atTime, dayDiff, dayLabel, dueAt, fmtTime, HOUR, KINDS, MIN, newId, skyLevel, startOfDay, type Kind, type Repeat } from '@/lib/reminders';
+import { understand } from '@/lib/nlp';
+import { addDays, atTime, dayDiff, dayLabel, dueAt, fmtTime, fmtWhen, HOUR, KINDS, MIN, newId, skyLevel, startOfDay, type Kind, type Repeat } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
 import { ThemeContext, themeFor } from '@/theme';
 
@@ -60,6 +61,18 @@ export default function Edit() {
   }, [level, target]);
   const theme = themeFor(target);
 
+  // 새 알림의 제목 칸에 문장을 쓰면 시간과 종류를 읽어 제안합니다. 누르기 전에는 아무것도 바꾸지 않습니다.
+  const guess = useMemo(() => (original ? null : understand(title, Math.floor(now / MIN) * MIN)), [original, title, now]);
+  const guessText = guess && [guess.at !== null && fmtWhen(guess.at, now), guess.repeat !== 'once' && REPEATS.find(([k]) => k === guess.repeat)![1], guess.kind].filter(Boolean).join(' · ');
+  const applyGuess = () => {
+    if (!guess) return;
+    success();
+    setTitle(guess.title);
+    setKind(guess.kind);
+    setRepeat(guess.repeat);
+    if (guess.at !== null) manual(guess.at);
+  };
+
   const submit = () => {
     if (!title.trim()) {
       setMissing(true);
@@ -87,13 +100,25 @@ export default function Edit() {
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 14 }}>
           <View style={{ paddingHorizontal: 4 }}>
-            <TextInput ref={input} value={title} onChangeText={(v) => { setTitle(v); setMissing(false); }} placeholder="무엇을 알려드릴까요?" placeholderTextColor={theme.sub}
+            <TextInput ref={input} value={title} onChangeText={(v) => { setTitle(v); setMissing(false); }} placeholder={original ? '무엇을 알려드릴까요?' : '내일 7시에 엄마한테 전화'} placeholderTextColor={theme.sub}
               accessibilityLabel="할 일" selectionColor={theme.accent} returnKeyType="done" maxLength={60} maxFontSizeMultiplier={1.25}
               style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.6, color: theme.ink, paddingVertical: 6 }} />
             {missing ? <Txt size="label" accessibilityLiveRegion="polite">할 일을 먼저 적어 주세요</Txt> : null}
             <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={theme.sub} accessibilityLabel="메모" selectionColor={theme.accent} returnKeyType="done" maxLength={80} maxFontSizeMultiplier={1.25}
               style={{ fontSize: 16, fontWeight: '600', color: theme.ink, paddingVertical: 6 }} />
           </View>
+          {guess ? (
+            <Tap accessibilityRole="button" accessibilityLabel={`${guess.title}, ${guessText}, 이대로 채우기`} onPress={applyGuess}>
+              <Glass radius={28} style={[styles.line, { gap: 12, paddingLeft: 12, paddingRight: 18, paddingVertical: 10 }]}>
+                <KindObject kind={guess.kind} size={44} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt numberOfLines={1}>{guess.title}</Txt>
+                  <Txt size="label" color={theme.sub}>{guess.unsupported ? '매일, 매주 반복만 할 수 있어요' : guessText}</Txt>
+                </View>
+                <Txt size="label">채우기</Txt>
+              </Glass>
+            </Tap>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {KINDS.map((k) => (
               <Tap key={k} style={{ flex: 1 }} accessibilityRole="radio" accessibilityState={{ selected: kind === k }} accessibilityLabel={k} onPress={() => { tick(); setKind(k); }}>
