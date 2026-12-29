@@ -28,13 +28,13 @@ def split_titles(split, seed=0):
 def date(r):
     week = r.choice(["이번 주", "이번주", "다음 주", "다음주", "담주", "다다음 주"])
     return r.choice([
-        lambda: r.choice(["오늘", "내일", "내일", "모레", "내일모레", "글피"]),
-        lambda: f"{r.choice(DAYS)}요일",
+        lambda: r.choice(["오늘", "내일", "내일", "낼", "모레", "내일모레", "글피"]),
+        lambda: f"{r.choice(DAYS)}{r.choice(['요일', '요일', '욜'])}",
         lambda: f"{week} {r.choice(DAYS)}요일",
         lambda: r.choice(["주말", "이번 주말", "다음 주말", week]),
         lambda: f"{r.randint(1, 12)}월 {r.randint(1, 28)}일",
         lambda: f"{r.randint(1, 28)}일",
-        lambda: f"{r.choice(['하루', '이틀', '사흘', '나흘', '일주일', '보름', '한 달', '2주', '두 달', f'{r.randint(2, 30)}일'])} {r.choice(['뒤', '후'])}",
+        lambda: f"{r.choice(['하루', '이틀', '사흘', '나흘', '일주일', '열흘', '보름', '한 달', '2주', '두 달', f'{r.randint(2, 30)}일'])} {r.choice(['뒤', '후'])}",
     ])()
 
 
@@ -47,7 +47,7 @@ def clock(r):
 
 def relative(r):
     n = r.choice([str(r.randint(1, 12)), r.choice(HOURS[:6])])
-    return r.choice([f"{r.choice([5, 10, 15, 20, 30, 40, 50])}분", f"{n} 시간", f"{n}시간", f"{n}시간 반", f"{n}시간 {r.choice([10, 20, 30])}분"]) + " " + r.choice(["뒤", "후", "있다가"])
+    return r.choice([f"{r.choice([5, 10, 15, 20, 30, 40, 50, '오', '십', '십오', '이십', '삼십', '사십'])}분", f"{n} 시간", f"{n}시간", f"{n}시간 반", f"{n}시간 {r.choice([10, 20, 30])}분"]) + " " + r.choice(["뒤", "후", "있다가"])
 
 
 def when(r):

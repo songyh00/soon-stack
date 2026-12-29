@@ -1,6 +1,6 @@
 /** 규칙 기반 파서: 정규식으로 시간 표현을 찾고, 남은 말을 할 일로 봅니다. 모델과 비교하는 기준선입니다. */
 import type { Kind } from '../reminders.ts';
-import { AFTER, NUM, PART, WEEK } from './resolve.ts';
+import { AFTER, normalize, NUM, PART, WEEK } from './resolve.ts';
 
 export type Slots = { title: string; when: string; repeat: string; kind: Kind };
 
@@ -9,7 +9,7 @@ const END = '(?=\\s|,|$)';
 const WHEN = new RegExp(`(?<![가-힣\\d])(?:${[
   `${NUM}\\s*시간(?:\\s*(?:\\d{1,2}\\s*분|반))?\\s*${AFTER}`,
   `\\d{1,3}\\s*분\\s*${AFTER}`,
-  `(?:하루|이틀|사흘|나흘|일주일|보름|\\d{1,3}\\s*일|${NUM}\\s*주일?|${NUM}\\s*(?:달|개월))\\s*${AFTER}`,
+  `(?:하루|이틀|사흘|나흘|일주일|열흘|보름|\\d{1,3}\\s*일|${NUM}\\s*주일?|${NUM}\\s*(?:달|개월))\\s*${AFTER}`,
   '\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일',
   `(?:${WEEK}\\s*)?[월화수목금토일]요일(?=마다|${TAIL}${END})`,
   `(?:${WEEK}\\s*)?주말`,
@@ -45,7 +45,7 @@ export const parseRules = (text: string): Slots => {
   const cut = (re: RegExp, s: string, out: string[]) => s.replace(re, (m) => { out.push(m); return ' '.repeat(m.length); });
   const when: string[] = [];
   const repeat: string[] = [];
-  const rest = cut(REPEAT, cut(WHEN, text, when), repeat);
+  const rest = cut(REPEAT, cut(WHEN, normalize(text), when), repeat);
   const title = tidyTitle(rest);
   return { title, when: when.join(' '), repeat: repeat.join(' '), kind: guessKind(title) };
 };

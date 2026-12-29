@@ -9,9 +9,9 @@ const KIND: Kind[] = ['사람', '건강', '일', '생활'];
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** base64로 저장한 int8 값을 실수로 풉니다. 엔진마다 다른 atob에 기대지 않습니다. */
-const decode = ({ shape, scale, data }: Weights['tensors'][string]) => {
-  const out = new Float32Array(shape.reduce((a, b) => a * b, 1));
-  for (let i = 0, n = 0, bits = 0, buf = 0; n < out.length; i++) {
+export const decodeInt8 = (data: string, length: number, scale: number) => {
+  const out = new Float32Array(length);
+  for (let i = 0, n = 0, bits = 0, buf = 0; n < length; i++) {
     buf = ((buf << 6) | B64.indexOf(data[i])) & 0xffff;
     bits += 6;
     if (bits < 8) continue;
@@ -21,11 +21,38 @@ const decode = ({ shape, scale, data }: Weights['tensors'][string]) => {
   }
   return out;
 };
+const decode = ({ shape, scale, data }: Weights['tensors'][string]) => decodeInt8(data, shape.reduce((a, b) => a * b, 1), scale);
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const argmax = (a: ArrayLike<number>) => {
   let best = 0;
   for (let i = 1; i < a.length; i++) if (a[i] > a[best]) best = i;
   return best;
+};
+
+const logSoftmax = (a: number[]) => {
+  const top = Math.max(...a);
+  const sum = Math.log(a.reduce((s, x) => s + Math.exp(x - top), 0)) + top;
+  return a.map((x) => x - sum);
+};
+const SPLIT = 3;
+/** 어절 하나는 한 태그로 묶고, 확실할 때만("7시에전화") 한 번 나눕니다. 처음 보는 낱말이 중간에서 잘리지 않습니다. */
+export const snap = (text: string, scores: number[][], penalty = SPLIT) => {
+  const tags: number[] = new Array(scores.length).fill(0);
+  for (const { index: from, 0: word } of text.slice(0, scores.length).matchAll(/\S+/g)) {
+    const sum = (a: number, b: number) => [0, 1, 2, 3].map((g) => scores.slice(a, b).reduce((s, x) => s + x[g], 0));
+    const to = from + word.length;
+    const whole = sum(from, to);
+    let best = Math.max(...whole);
+    tags.fill(argmax(whole), from, to);
+    for (let cut = from + 1; cut < to; cut++) {
+      const [l, r] = [sum(from, cut), sum(cut, to)];
+      const v = Math.max(...l) + Math.max(...r) - penalty;
+      if (v <= best) continue;
+      best = v;
+      tags.fill(argmax(l), from, cut).fill(argmax(r), cut, to);
+    }
+  }
+  return tags;
 };
 
 export const loadModel = (weights: Weights) => {
@@ -85,7 +112,7 @@ export const loadModel = (weights: Weights) => {
     const b = lstm(xs, '_reverse', true);
     const pool = new Float32Array(4 * H).fill(-Infinity, 2 * H);
     pool.fill(0, 0, 2 * H);
-    const tags = xs.map((_, t) => {
+    const scores = xs.map((_, t) => {
       const h = new Float32Array(2 * H);
       h.set(f[t]);
       h.set(b[t], H);
@@ -93,14 +120,15 @@ export const loadModel = (weights: Weights) => {
         pool[j] += h[j] / xs.length;
         pool[2 * H + j] = Math.max(pool[2 * H + j], h[j]);
       }
-      return argmax(linear('tag', h));
+      return logSoftmax(linear('tag', h));
     });
-    return { tags, kind: xs.length ? argmax(linear('kind', pool)) : 3 };
+    return { scores, tags: scores.map(argmax), kind: xs.length ? argmax(linear('kind', pool)) : 3 };
   };
 
   return Object.assign(
     (text: string): Slots => {
-      const { tags, kind } = predict(text);
+      const { scores, kind } = predict(text);
+      const tags = snap(text, scores);
       const pick = (tag: number) => {
         let s = '';
         let last = -1;

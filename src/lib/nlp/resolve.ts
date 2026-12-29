@@ -6,14 +6,22 @@ export const NUM = '(?:\\d{1,3}|열두|열한|열|한|두|세|네|다섯|여섯|
 export const PART = '(?:오전|오후|아침|점심|저녁|새벽|밤|낮)';
 export const WEEK = '(?:이번\\s*주|다다음\\s*주|다음\\s*주|담\\s*주)';
 export const AFTER = '(?:뒤|후|있다가|이따가?)';
-const DAYS: Record<string, number> = { 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 일주일: 7, 보름: 15 };
+const DAYS: Record<string, number> = { 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 일주일: 7, 열흘: 10, 보름: 15 };
 const num = (s: string) => WORDS[s] ?? Number(s);
 const mondayBased = (ms: number) => (new Date(ms).getDay() + 6) % 7;
+
+const TENS: Record<string, string> = { 오: '5', 십: '10', 십오: '15', 이십: '20', 삼십: '30', 사십: '40', 오십: '50' };
+/** 줄임말과 한자어 숫자를 표준 표현으로 바꿉니다: 낼 → 내일, 목욜 → 목요일, 삼십분 → 30분 */
+export const normalize = (s: string) =>
+  s
+    .replace(/(?<![가-힣])낼(?=\s|까지|$)/g, '내일')
+    .replace(/(?<![가-힣])([월화수목금토일])욜/g, '$1요일')
+    .replace(/(?<![가-힣])(십오|이십|삼십|사십|오십|십|오)(?=\s*분)/g, (m) => TENS[m]);
 
 export type Resolved = { at: number | null; repeat: Repeat; unsupported: boolean };
 
 export const resolve = (when: string, repeatText: string, now: number): Resolved => {
-  const s = when.replace(/\s+/g, ' ');
+  const s = normalize(when.replace(/\s+/g, ' '));
   const unsupported = /매달|매월|매년|평일/.test(repeatText);
   // "월요일마다"는 매주, "아침마다"는 매일입니다.
   const repeat: Repeat = unsupported ? 'once' : /매주|주마다/.test(repeatText) || (/마다/.test(repeatText) && /요일/.test(s)) ? 'weekly' : /매일|마다/.test(repeatText) ? 'daily' : 'once';
@@ -31,7 +39,7 @@ export const resolve = (when: string, repeatText: string, now: number): Resolved
   let day: number | null = null;
   /** 시각이 이미 지났을 때 다음으로 넘길 일수. 0이면 넘기지 않습니다. */
   let roll = 0;
-  const after = s.match(new RegExp(`(하루|이틀|사흘|나흘|일주일|보름|(\\d{1,3})\\s*일|(${NUM})\\s*주일?|(${NUM})\\s*(?:달|개월))\\s*${AFTER}`));
+  const after = s.match(new RegExp(`(하루|이틀|사흘|나흘|일주일|열흘|보름|(\\d{1,3})\\s*일|(${NUM})\\s*주일?|(${NUM})\\s*(?:달|개월))\\s*${AFTER}`));
   const md = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
   const dom = s.match(/(?<!\d)(\d{1,2})일/);
   const dow = s.match(/([월화수목금토일])요일/);

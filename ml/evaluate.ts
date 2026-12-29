@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { loadCategory } from '../src/lib/nlp/category.ts';
 import { toReminder } from '../src/lib/nlp/index.ts';
 import { loadModel } from '../src/lib/nlp/model.ts';
 import { parseRules, tidyTitle, type Slots } from '../src/lib/nlp/rules.ts';
@@ -45,5 +46,12 @@ const run = (name: string, parse: (t: string) => Slots) => {
 };
 console.log(`${basename(data)}, n = ${rows.length}\n| Parser | Title | Time | Repeat | Category | Title + Time + Repeat | All | Latency |\n| --- | --- | --- | --- | --- | --- | --- | --- |`);
 run('Rules', parseRules);
-for (const m of models) run(basename(m, '.json'), loadModel(JSON.parse(readFileSync(m, 'utf8'))));
+const category = args.includes('--category') ? loadCategory(JSON.parse(readFileSync(new URL('./runs/category.json', import.meta.url), 'utf8'))) : null;
+const withCategory = (parse: (t: string) => Slots) => (t: string) => { const o = parse(t); return { ...o, kind: category!(o.title) ?? o.kind }; };
+if (category) run('Rules + word vectors', withCategory(parseRules));
+for (const m of models) {
+  const model = loadModel(JSON.parse(readFileSync(m, 'utf8')));
+  run(basename(m, '.json'), model);
+  if (category) run(`${basename(m, '.json')} + word vectors`, withCategory(model));
+}
 if (byLevel.length) console.log(`\nAll fields correct by level\n${byLevel.join('\n')}`);
